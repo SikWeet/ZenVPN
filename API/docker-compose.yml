@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+  backend:
+    build: .
+    container_name: vpn-backend
+    restart: always
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - vpn-net
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  postgres:
+    image: postgres:16
+    container_name: vpn-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: vpn
+      POSTGRES_USER: vpn
+      POSTGRES_PASSWORD: vpn
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - vpn-net
+
+  redis:
+    image: redis:7
+    container_name: vpn-redis
+    restart: always
+    networks:
+      - vpn-net
+
+networks:
+  vpn-net:
+    driver: bridge
+
+volumes:
+  pgdata:
