@@ -9,6 +9,8 @@ class Settings(BaseModel):
     XUI_USERNAME: str = "BayCIB6tgc"
     XUI_PASSWORD: str = "z2sNIUxtzI"
 
+    SECRET_KEY: str = "0be08a0508204af2fe97b202ea2c9f669c703ddb55ff7a700c86e132440abc02ab24576ba48dc167630ca4ec5a377c55308b93f39c7804be"
+
     class Config:
         env_file = ".env"
 

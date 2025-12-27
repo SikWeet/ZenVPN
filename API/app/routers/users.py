@@ -1,32 +1,29 @@
-from fastapi import APIRouter
-from fastapi.responses import JSONResponse
-from starlette import status
-
-from app.py_models import UserCreate
-from app.utils.manage_user import create_user, get_user_by_id
+from fastapi import APIRouter, Depends, HTTPException, Cookie
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.schemas import UserOut
+from app.cors.db.db import get_db
+from app.utils.manage_user import get_user_by_id
+from app.utils.security import get_current_user
 
 router = APIRouter(prefix="/users", tags=["users"])
 
-@router.post("/register", tags=["users"])
-async def register_user(user: UserCreate):
-    if await create_user(user.tel, user.password):
-        return JSONResponse(status_code=status.HTTP_201_CREATED,
-                            headers={"Location": "/users"},
-                            content={"success": True})
-    return JSONResponse(status_code=status.HTTP_302_FOUND, headers={"Location": "/users"},
-                        content={"success": False})
+# @router.get("/me", response_model=UserOut, tags=["users"])
+# async def get_current_user_endpoint(
+#     current_user = Depends(get_current_user)
+# ):
+#     print(current_user)
+#     return current_user
+#     return UserOut.model_validate(current_user)
 
-@router.get("/get", tags=["users"])
-async def get_user(user_id: int):
-    if user := await get_user_by_id(user_id):
-        return JSONResponse(status_code=status.HTTP_200_OK,
-                            headers={"Location": "/users"},
-                            content={
-                                    "id": user.id,
-                                    "tel": getattr(user, "tel", None),
-                                    "fernet_key": user.fernet_key,
-                                    "created_at": user.created_at.isoformat()
-                                })
-    return JSONResponse(status_code=status.HTTP_404_NOT_FOUND,
-                        headers={"Location": "/users"},
-                        content={"success": False})
+@router.get("/me", response_model=UserOut, tags=["users"])
+async def get_current_user_endpoint(access_token: str | None = Cookie(default=None), db: AsyncSession = Depends(get_db)):
+    if access_token is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    payload = await get_current_user(access_token)
+    print(payload)
+    user_id = int(payload.get("user_id"))
+
+    user = await get_user_by_id(user_id, db)
+
+    return UserOut.from_orm(user)

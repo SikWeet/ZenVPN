@@ -1,4 +1,5 @@
-fastapi
+ping3
+fastapi[all]
 uvicorn[standard]
 
 httpx

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import {Link} from "react-router-dom";
 
 // Icon Components (replacing react-icons/go)
 const GoZap = ({ className }) => (
@@ -22,10 +23,28 @@ const GoServer = ({ className }) => (
 export default function IndexWelcome() {
     const [isVisible, setIsVisible] = useState(false);
     const [particlesReady, setParticlesReady] = useState(false);
+    const [ping, setPing] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    const fetchPing = async () => {
+        try {
+            const res = await fetch("http://127.0.0.1:8000/ping");
+            const data = await res.json();
+            console.log(data.status);
+            if (data.status === "success") setPing(`${data.ping} ms`);
+            else setPing("Сервер недоступен");
+        } catch {
+            setPing("Ошибка запроса");
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
+        fetchPing();
         setTimeout(() => setParticlesReady(true), 100);
         setTimeout(() => setIsVisible(true), 300);
+        setInterval(() => fetchPing(), 10000);
     }, []);
 
     return (
@@ -81,20 +100,20 @@ export default function IndexWelcome() {
 
                     {/* Action Buttons */}
                     <div className="space-y-3 relative">
-                        <a
-                            href="/register"
+                        <Link
+                            to="/register"
                             className="group block w-full rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 py-3.5 text-center text-sm font-semibold text-white hover:shadow-lg hover:text-white hover:shadow-blue-500/50 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] relative overflow-hidden"
                         >
                             <span className="relative z-10">Создать аккаунт</span>
                             <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                        </a>
+                        </Link>
 
-                        <a
-                            href="/login"
+                        <Link
+                            to="/login"
                             className="group block w-full rounded-xl border border-slate-700/50 bg-slate-800/30 py-3.5 text-center text-sm font-medium text-slate-200 hover:bg-slate-800/50 hover:border-slate-600 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
                         >
                             Войти в аккаунт
-                        </a>
+                        </Link>
                     </div>
 
                     {/* Feature Cards */}
@@ -140,7 +159,7 @@ export default function IndexWelcome() {
                             <div className="flex items-center gap-2">
                                 <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
                                 <span className="text-xs font-semibold text-green-400 tabular-nums">
-                                    23 ms
+                                    {loading ? "Загрузка..." : ping}
                                 </span>
                             </div>
                         </div>

@@ -1,33 +1,47 @@
-import asyncpg.exceptions
-import sqlalchemy.dialects.postgresql.asyncpg
+from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from app.db import AsyncSessionLocal, engine
-from app.models import User, Base
-from app.utils.security import hash_password, generate_fernet_key
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.cors.db.db import AsyncSessionLocal, engine
+from app.cors.db.models import User, Base
+from app.utils.security import hash_password, generate_fernet_key, verify_password
 
-async def create_user(tel: int, password: str):
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
 
+async def create_user(name: str, tel: str, password: str, db: AsyncSession):
+    result = await db.execute(
+        select(User).where(User.tel == tel)
+    )
+    existing_user = result.scalar_one_or_none()
+    if existing_user:
+        raise HTTPException(status_code=400, detail="User exists")
+    user = User(
+        name=name,
+        tel=tel,
+        password_hash=hash_password(password),
+        fernet_key=generate_fernet_key()
+    )
     try:
-        async with AsyncSessionLocal() as session:
-            fernet_key = generate_fernet_key()
-            new_user = User(
-                tel=tel,
-                password_hash=hash_password(password),
-                fernet_key=fernet_key
-            )
-            session.add(new_user)
-            await session.commit()
-        return True
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+        return user
     except IntegrityError:
-        await session.rollback()
+        await db.rollback()
         return False
 
-async def get_user_by_id(user_id: int) -> User | None:
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+async def login_user(tel: str, password: str, db: AsyncSession):
+    result = await db.execute(
+        select(User).where(User.tel == tel)
+    )
+    existing_user = result.scalar_one_or_none()
+    print(existing_user)
+    if not existing_user or not verify_password(password, str(existing_user.password_hash)):
+        raise HTTPException(401, "Invalid credentials")
+    return existing_user
 
-    async with AsyncSessionLocal() as session:
-        result = await session.get(User, user_id)
-        return result
+async def get_user_by_id(user_id: int, db: AsyncSession) -> User | None:
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
+    return user

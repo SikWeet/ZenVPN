@@ -1,9 +1,11 @@
-import RegisterForm from "../components/RegisterForm";
+import IndexHeader from "../components/IndexHeader.jsx";
+import LoginForm from "../components/LoginForm.jsx";
 
 export default function Login() {
     return (
-        <div className="container mx-auto">
-            <RegisterForm />
-        </div>
+        <>
+            <IndexHeader />
+            <LoginForm />
+        </>
     );
 }

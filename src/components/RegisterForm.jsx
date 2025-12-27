@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import PhoneInput from "./PhoneInput";
 import { getPasswordStrength } from "../utils/passwordStrength";
+import {Link, useNavigate} from "react-router-dom";
+import {registerUser} from "../api/auth.js";
+import {MdCheckCircleOutline, MdErrorOutline} from "react-icons/md";
 
 /* Icons */
 const ArrowRight = ({ className }) => (
@@ -13,19 +16,32 @@ export default function RegisterForm() {
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
     const [password, setPassword] = useState("");
+    const [error, setError] = useState(null);
+    const [success, setSuccess] = useState(null);
     const [visible, setVisible] = useState(false);
     const [particles, setParticles] = useState(false);
 
     const strength = getPasswordStrength(password);
+    const navigate = useNavigate();
 
     useEffect(() => {
         setTimeout(() => setParticles(true), 100);
         setTimeout(() => setVisible(true), 300);
     }, []);
 
-    const submit = (e) => {
+    const submit = async (e) => {
         e.preventDefault();
         console.log({ name, phone, password });
+        try {
+            await registerUser({name: name, tel: phone, password: password});
+            setError(null);
+            setSuccess("Вы успешно создали аккаунт.");
+            setTimeout(() => {
+                navigate("/login")
+            }, 1000);
+        } catch (err) {
+            setError(err.response?.data?.detail || "Ошибка авторизации");
+        }
     };
 
     return (
@@ -97,23 +113,31 @@ export default function RegisterForm() {
                                 </div>
                             )}
                         </div>
-
+                        {error && (
+                            <div className="flex justify-center space-x-2">
+                                {<p className="text-red-500"><MdErrorOutline className="inline-block" /> {error}</p>}
+                            </div>
+                        )}
+                        {success && (
+                            <div className="flex justify-center space-x-2">
+                                {<p className="text-green-500"><MdCheckCircleOutline className="inline-block" /> {success}</p>}
+                            </div>
+                        )}
                         <button
                             type="submit"
                             className="group relative w-full rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 py-3.5 text-sm font-semibold text-white hover:shadow-lg hover:shadow-blue-500/50 transition-all"
                         >
                             Создать аккаунт
-                            <span className="absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-r from-blue-500 to-purple-600 transition-opacity" />
                         </button>
                     </form>
 
                     {/* Footer */}
                     <p className="text-center text-sm text-slate-400">
                         Уже есть аккаунт?{" "}
-                        <a href="/login" className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300">
+                        <Link to="/login" className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300">
                             Войти
                             <ArrowRight className="w-4 h-4" />
-                        </a>
+                        </Link>
                     </p>
                 </div>
 
