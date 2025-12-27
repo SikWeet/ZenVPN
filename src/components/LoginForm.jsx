@@ -36,9 +36,9 @@ export default function LoginForm() {
             localStorage.setItem("token", res.access_token);
             setError(null);
             setSuccess("Вы успешно вошли в аккаунт.");
-            // setTimeout(() => {
-            //     navigate("/profile")
-            // }, 1000);
+            setTimeout(() => {
+                navigate("/profile")
+            }, 1000);
         } catch (err) {
             if (err.response.status === 401) {
                 setError("Вы указали неверные данные");

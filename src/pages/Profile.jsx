@@ -1,21 +1,19 @@
-import {Link} from "react-router-dom";
-import {useEffect, useState} from "react";
-import {getMe} from "../api/user.js";
-
-
+import { useState, useEffect } from 'react';
+import { getMe } from "../api/user.js";
+import ProfileBody from '../components/ProfileBody';
 
 export default function Profile() {
     const [user, setUser] = useState(null);
+    const [servers, setServers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        async function fetchUser() {
+        async function fetchData() {
             try {
                 const data = await getMe();
-                console.log(data);
-                console.log(data.data);
-                setUser(data.tel);
+                setUser(data.user);
+                setServers(data.servers);
             } catch (err) {
                 console.error(err.response?.status, err.response?.data);
                 setError("Не авторизован");
@@ -24,21 +22,24 @@ export default function Profile() {
             }
         }
 
-        fetchUser();
+        fetchData();
     }, []);
 
-    if (loading) return <p>Загрузка...</p>;
-    if (error) return <p>{error}</p>;
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center">
+                <div className="text-slate-400">Загрузка...</div>
+            </div>
+        );
+    }
 
-    return (
-        <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center px-4">
-            <h1 className="text-9xl font-extrabold text-blue-500 mb-4 animate-pulse">{user}</h1>
-            <Link
-                to="/"
-                className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-medium transition transform hover:scale-105 active:scale-95"
-            >
-                На главную
-            </Link>
-        </div>
-    );
+    if (error) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center">
+                <div className="text-red-400">{error}</div>
+            </div>
+        );
+    }
+
+    return <ProfileBody user={user} servers={servers} />;
 }
