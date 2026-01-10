@@ -8,7 +8,9 @@ cryptography
 sqlalchemy
 asyncpg
 alembic
-
+pyotp
+qrcode[pil]
+bcrypt==4.0.1 # Specific version to avoid compatibility issues for windows users
 pydantic
 pydantic-settings
 

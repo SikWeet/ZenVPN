@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends
-from app.services.xui import XUIService
+from app.services.xui import XuiService
 
 router = APIRouter(prefix="/vpn", tags=["VPN"])
 
-xui = XUIService()
+xui = XuiService
 
 @router.post("/create")
 def create_vpn_client(user_id: int):

@@ -1,5 +1,6 @@
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.cors.db.db import AsyncSessionLocal, engine
@@ -45,3 +46,10 @@ async def get_user_by_id(user_id: int, db: AsyncSession) -> User | None:
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     return user
+
+async def get_users(db: AsyncSession):
+    result = await db.execute(
+        select(User).options(selectinload(User.vpn_clients))
+    )
+    users = result.scalars().all()
+    return users

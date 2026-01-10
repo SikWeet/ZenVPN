@@ -12,6 +12,7 @@ ALGORITHM = "HS256"
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def hash_password(password: str) -> str:
+    print(f"{password=}")
     sha_hex = hashlib.sha256(password.encode("utf-8")).hexdigest()
     return pwd_context.hash(sha_hex)
 
@@ -27,10 +28,19 @@ def create_access_token(data: dict, expires_minutes: int = 60):
     payload["exp"] = datetime.utcnow() + timedelta(minutes=expires_minutes)
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
 
+def decode_token(access_token: str) -> dict:
+    try:
+        payload = jwt.decode(access_token, settings.SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("sub")
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Invalid token payload")
+        return payload
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
 async def get_current_user(
         access_token: str | None = Cookie(default=None)
 ):
-    print(access_token)
     if not access_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -39,7 +49,7 @@ async def get_current_user(
 
     try:
         payload = jwt.decode(access_token, settings.SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = payload.get("sub")
+        user_id = int(payload.get("sub"))
         if not user_id:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

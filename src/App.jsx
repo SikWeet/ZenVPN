@@ -6,11 +6,49 @@ import Index from "./pages/Index.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import Profile from "./pages/Profile.jsx";
 import './App.css'
+import AdminAuth from "./pages/AdminAuth.jsx";
+import AdminDashboard from "./pages/AdminDashboard.jsx";
+import { checkTokenAdmin } from "./api/admin.js";
+import { useEffect, useState } from "react";
+import { checkTokenUser } from "./api/user.js";
+import Subscription from "./pages/Subscription.jsx";
 
 function ProtectedRoute({ children }) {
-    const isAuthenticated = !!localStorage.getItem("token"); // или проверка через API
+    const [authenticated, setAuthenticated] = useState(null);
 
-    return isAuthenticated ? children : <Navigate to="/login" replace />;
+    useEffect(() => {
+        (async () => {
+            const res = await checkTokenUser();
+            setAuthenticated(res);
+        })();
+    }, []);
+    if (authenticated === null) {
+        return null;
+    }
+
+    if (!authenticated) {
+        return <Navigate to="/login" replace />;
+    }
+    return children
+}
+
+function ProtectedRouteAdmin({ children }) {
+    const [authenticated, setAuthenticated] = useState(null);
+
+    useEffect(() => {
+        (async () => {
+            const res = await checkTokenAdmin();
+            setAuthenticated(res);
+        })();
+    }, []);
+    if (authenticated === null) {
+        return null;
+    }
+
+    if (!authenticated) {
+        return <Navigate to="/admin" replace />;
+    }
+    return children
 }
 
 export default function App() {
@@ -28,6 +66,21 @@ export default function App() {
                     </ProtectedRoute>
                 }
             />
+            <Route
+                path="/admin"
+                element={<AdminAuth />}
+            />
+            <Route
+                path="/admin/dashboard"
+                element={
+                    <ProtectedRouteAdmin>
+                        <AdminDashboard />
+                    </ProtectedRouteAdmin>
+                }
+            />
+
+            <Route path="/subscription/:uuid" element={<Subscription />} />
+
 
             {/* 404 */}
             <Route path="*" element={<NotFound />} />

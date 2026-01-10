@@ -6,7 +6,8 @@ from ping3 import ping
 
 from app.cors import engine
 from app.cors.db.init_db import init_db
-from app.routers import vpn, subscription, users, auth
+from app.routers import admin, admin_auth, vpn, subscription, users, auth
+from app.utils.utils import get_ping
 
 app = FastAPI(title="ZenVPN API")
 origins = [
@@ -14,6 +15,7 @@ origins = [
     "http://localhost:3000",
     "http://127.0.0.1:5173",
     "http://127.0.0.1:3000",
+    "http://192.168.0.26:5173"
 ]
 app.add_middleware(
     CORSMiddleware,
@@ -27,35 +29,18 @@ app.include_router(vpn.router)
 app.include_router(subscription.router)
 app.include_router(users.router)
 app.include_router(auth.router)
+app.include_router(admin_auth.router)
+app.include_router(admin.router)
 
 @app.on_event("startup")
 async def on_startup():
     await init_db(engine)
 
 @app.get("/")
-def index():
+async def index():
     return {"status": "success", "message": "Welcome to ZenVPN API"}
 
 
 @app.get("/ping")
-def ping_server():
-    try:
-        response = ping("192.109.206.253", timeout=5)
-
-        if response is not None:
-            return JSONResponse(status_code=status.HTTP_200_OK,
-                            headers={"Location": "/"},
-                            content={
-                                "status": "success",
-                                "ping": round(response * 1000, 2),
-                                })
-        return {
-            "ping": None,
-            "status": "failed"
-        }
-    except Exception as e:
-        return {
-            "ping": None,
-            "status": "error",
-            "error": str(e)
-        }
+async def ping_server(ip: str = "192.109.206.253"):
+    return get_ping(ip)
